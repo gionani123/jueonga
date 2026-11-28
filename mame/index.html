@@ -111,6 +111,14 @@
   .playbtn:active{transform:translateY(5px);box-shadow:0 1px 0 #a87a00}
   .playbtn:focus-visible{outline:4px solid var(--ink);outline-offset:4px}
   .help{text-align:center;color:var(--dim);font-size:19px;padding:10px 0 0}
+  .mutebtn{
+    position:fixed;top:16px;right:20px;z-index:50;
+    font-family:var(--body);font-weight:700;font-size:18px;letter-spacing:.08em;color:var(--ink);
+    background:rgba(11,6,24,.75);border:2px solid var(--ink);border-radius:6px;padding:6px 14px;cursor:pointer;
+  }
+  .mutebtn:hover{background:rgba(58,29,120,.9)}
+  .mutebtn:focus-visible{outline:3px solid var(--coin);outline-offset:3px}
+  .mutebtn.off{opacity:.7;border-style:dashed}
 
   @media (max-width:820px){
     #menu{padding:14px 14px 12px}
@@ -138,6 +146,7 @@
 <body>
 
 <div id="menu">
+  <button class="mutebtn" id="mutebtn" type="button" aria-pressed="false"></button>
   <header>
     <h1>Arcade</h1>
     <p class="coin">Elige un juego</p>
@@ -161,7 +170,7 @@
     </div>
   </div>
 
-  <div class="help">↑ ↓ o rueda del mouse para elegir &nbsp;·&nbsp; Enter para jugar (pestaña nueva)</div>
+  <div class="help">↑ ↓ o rueda del mouse para elegir &nbsp;·&nbsp; Enter para jugar (pestaña nueva) &nbsp;·&nbsp; M para silenciar la música</div>
 </div>
 
 <div id="wrap" hidden>
@@ -173,7 +182,11 @@
 (function(){
   // ================= CONFIGURACIÓN =================
   var R2   = "https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev";
-  var VER  = 3;  // sube el número cuando cambies/reemplaces un zip (rompe la caché)
+  var VER  = 2;  // sube el número cuando cambies/reemplaces un zip (rompe la caché)
+  var SFX = "retro1.mp3"; // sonido al girar la ruleta (junto a index.html). Pon "" para desactivar
+  var SFX_VOLUME = 0.6;   // 0 a 1
+  var BGM = "retro2.mp3"; // música de fondo del menú (junto a index.html). Pon "" para desactivar
+  var BGM_VOLUME = 0.2;   // muy suave: 0 a 1
   var IMG_DIR = "image/"; // carpeta junto a index.html. Imágenes: <id>.png  (ej: image/mvsc.png)
 
   // id = nombre del zip en R2 (sin .zip). Para agregar un juego, añade una línea.
@@ -284,8 +297,62 @@
       try { localStorage.setItem("arcade:last", g.id); } catch(e){}
     }
 
-    function move(delta){ idx = ((idx + delta) % n + n) % n; render(true); }
-    function goTo(i){ idx = i; render(true); }
+    // Sonido al cambiar de juego (pool de 3 para que se pueda girar rápido)
+    var pool = [], pi = 0;
+    if (SFX){
+      for (var q = 0; q < 3; q++){ var au = new Audio(SFX); au.preload = "auto"; au.volume = SFX_VOLUME; pool.push(au); }
+    }
+    function tick(){
+      if (!pool.length) return;
+      var au = pool[pi]; pi = (pi + 1) % pool.length;
+      try { au.currentTime = 0; var pr = au.play(); if (pr && pr.catch) pr.catch(function(){}); } catch(e){}
+    }
+
+    // Música de fondo con botón de silencio
+    var mutebtn = document.getElementById("mutebtn");
+    var bgm = null, bgmOn = false, muted = false;
+    try { muted = localStorage.getItem("arcade:muted") === "1"; } catch(e){}
+    if (BGM){
+      bgm = new Audio(BGM); bgm.loop = true; bgm.volume = BGM_VOLUME; bgm.preload = "auto";
+    } else { mutebtn.hidden = true; }
+
+    function paintMute(){
+      mutebtn.textContent = muted ? "♪ MÚSICA: OFF" : "♪ MÚSICA: ON";
+      mutebtn.classList.toggle("off", muted);
+      mutebtn.setAttribute("aria-pressed", muted ? "true" : "false");
+      mutebtn.setAttribute("aria-label", muted ? "Activar música de fondo" : "Silenciar música de fondo");
+    }
+    function startBgm(){
+      if (!bgm || muted || bgmOn) return;
+      var pr = bgm.play();
+      if (pr && pr.then){
+        pr.then(function(){ bgmOn = true; unlock(false); }).catch(function(){});
+      } else { bgmOn = true; unlock(false); }
+    }
+    // El navegador solo deja reproducir tras una interacción: se intenta en la primera
+    function unlock(on){
+      ["keydown","pointerdown","touchend"].forEach(function(ev){
+        if (on) window.addEventListener(ev, startBgm); else window.removeEventListener(ev, startBgm);
+      });
+    }
+    function toggleMute(){
+      muted = !muted;
+      try { localStorage.setItem("arcade:muted", muted ? "1" : "0"); } catch(e){}
+      if (muted){ if (bgm) bgm.pause(); bgmOn = false; } else { startBgm(); }
+      paintMute();
+    }
+    mutebtn.addEventListener("click", toggleMute);
+    paintMute();
+    if (bgm){
+      unlock(true);
+      // Si abres un juego en otra pestaña, la música del menú se pausa
+      document.addEventListener("visibilitychange", function(){
+        if (document.hidden){ bgm.pause(); bgmOn = false; } else { startBgm(); }
+      });
+    }
+
+    function move(delta){ idx = ((idx + delta) % n + n) % n; tick(); render(true); }
+    function goTo(i){ if (i !== idx) tick(); idx = i; render(true); }
     function play(){ window.open("?play=" + encodeURIComponent(GAMES[idx].id), "_blank", "noopener"); }
 
     // Teclado
@@ -295,7 +362,8 @@
       else if (k === "ArrowUp" || k === "ArrowLeft" || k === "w"){ move(-1); e.preventDefault(); }
       else if (k === "Home"){ goTo(0); e.preventDefault(); }
       else if (k === "End"){ goTo(n - 1); e.preventDefault(); }
-      else if ((k === "Enter" || k === " ") && document.activeElement !== playbtn){ play(); e.preventDefault(); }
+      else if (k === "m" || k === "M"){ if (bgm) toggleMute(); }
+      else if ((k === "Enter" || k === " ") && document.activeElement !== playbtn && document.activeElement !== mutebtn){ play(); e.preventDefault(); }
     });
 
     // Rueda del mouse
