@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#160d2e;
+    --ink:#f6efe0;
+    --dim:#b9aedb;
+    --coin:#ffd23f;
+    --display:"Bungee",Impact,sans-serif;
+    --body:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--body)}
+  body{background:radial-gradient(1200px 520px at 30% -10%, #3a1d78 0%, transparent 70%), var(--bg);min-height:100vh}
+
+  /* ---------- Menú ---------- */
+  #menu{min-height:100vh;display:flex;flex-direction:column;padding:20px 28px 16px}
+  header{display:flex;align-items:baseline;gap:22px;flex-wrap:wrap}
+  h1{
+    margin:0;font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,56px);line-height:1;
+    color:var(--coin);text-shadow:0 3px 0 #c2410c, 0 6px 0 #7c1d0b, 0 10px 18px rgba(0,0,0,.5);
+  }
+  .coin{margin:0;font-size:20px;font-weight:700;letter-spacing:.12em;animation:blink 1.1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  .stage{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:center;padding:12px 0}
+
+  /* ---------- Ruleta ---------- */
+  .wheel{
+    --rowh:80px;
+    position:relative;height:min(660px,74vh);overflow:hidden;outline:none;
+    touch-action:none;user-select:none;cursor:grab;
+  }
+  .wheel:active{cursor:grabbing}
+  .wheel:focus-visible{box-shadow:inset 0 0 0 3px var(--coin);border-radius:10px}
+  .item{
+    --c:#ff3b5c;
+    position:absolute;left:5%;right:9%;top:calc(50% - var(--rowh)/2);height:var(--rowh);
+    display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;
+    padding:0 22px;border:3px solid rgba(246,239,224,.55);border-radius:8px;color:#fff;font-family:inherit;
+    background:linear-gradient(100deg, color-mix(in srgb,var(--c) 85%,#fff) 0%, var(--c) 40%, color-mix(in srgb,var(--c) 50%,#000) 100%);
+    box-shadow:0 5px 0 #07030f, 0 10px 18px rgba(0,0,0,.4);
+    transition:transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease;
+    will-change:transform,opacity;cursor:pointer;
+  }
+  .item .maker{font-size:clamp(13px,calc(var(--rowh)*.24),19px);font-weight:700;letter-spacing:.08em;opacity:.9;white-space:nowrap}
+  .item .name{
+    font-family:var(--display);font-size:clamp(13px,calc(var(--rowh)*.3),26px);line-height:1.1;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.35);
+  }
+  .item.sel{border-color:var(--coin);box-shadow:0 5px 0 #07030f, 0 0 0 3px rgba(255,210,63,.35), 0 0 34px color-mix(in srgb,var(--c) 70%,transparent)}
+
+  /* ---------- Gabinete ---------- */
+  .cabinet{
+    width:min(560px,100%);margin:0 auto;padding:14px 14px 0;border-radius:18px 18px 8px 8px;
+    background:linear-gradient(180deg,#3b2670 0%,#241347 40%,#1a0e36 100%);
+    border:4px solid #0b0618;box-shadow:0 0 0 3px #5b3fa5, 0 22px 40px rgba(0,0,0,.55);
+  }
+  .marquee{
+    --c:#ff3b5c;
+    margin:0 0 12px;padding:10px 14px;border-radius:8px;text-align:center;
+    font-family:var(--display);font-size:clamp(16px,2.3vw,24px);line-height:1.15;color:#fff;
+    background:linear-gradient(180deg, color-mix(in srgb,var(--c) 90%,#fff), color-mix(in srgb,var(--c) 60%,#000));
+    border:3px solid #0b0618;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);text-shadow:0 2px 0 rgba(0,0,0,.4);
+    min-height:3.1em;display:flex;align-items:center;justify-content:center;
+  }
+  .bezel{padding:12px;border-radius:14px;background:#0b0618;box-shadow:inset 0 0 0 2px #2b1b55}
+  .screen{position:relative;aspect-ratio:4/3;border-radius:10px / 12px;overflow:hidden;background:#000}
+  .screen img,.screen .fallback{position:absolute;inset:0;width:100%;height:100%}
+  .screen img{object-fit:cover}
+  .fallback{
+    --c:#ff3b5c;display:grid;place-items:center;padding:24px;text-align:center;
+    font-family:var(--display);font-size:clamp(22px,4vw,38px);line-height:1.15;color:#fff;
+    background:repeating-linear-gradient(45deg, color-mix(in srgb,var(--c) 80%,#000) 0 18px, color-mix(in srgb,var(--c) 60%,#000) 18px 36px);
+    text-shadow:0 3px 0 rgba(0,0,0,.45);
+  }
+  .screen::after{ /* líneas de barrido + viñeta */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%);
+  }
+  .screen.in{animation:crt .28s ease-out}
+  @keyframes crt{0%{filter:brightness(2.2) saturate(0)}35%{filter:brightness(1.4)}100%{filter:none}}
+  .deck{
+    margin:12px -14px 0;padding:14px 22px 16px;display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(180deg,#4a2f8c,#2a1758);border-top:3px solid #0b0618;border-radius:0 0 4px 4px;
+  }
+  .stick{width:16px;height:46px;position:relative;margin-left:18px}
+  .stick::before{content:"";position:absolute;left:5px;top:10px;width:6px;height:36px;background:#c9c2da;border-radius:3px}
+  .stick::after{content:"";position:absolute;left:-8px;top:-4px;width:32px;height:32px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ff7b8a,#d9262c 60%,#7a1015);box-shadow:0 3px 0 #07030f}
+  .btns{display:flex;gap:12px}
+  .btns i{width:26px;height:26px;border-radius:50%;box-shadow:0 3px 0 #07030f, inset 0 -3px 0 rgba(0,0,0,.25)}
+  .btns i:nth-child(1){background:#ffd23f}.btns i:nth-child(2){background:#3ee0ff}.btns i:nth-child(3){background:#ff4d6d}.btns i:nth-child(4){background:#7dff7a}
+  .playbtn{
+    display:block;width:min(560px,100%);margin:20px auto 0;text-align:center;text-decoration:none;
+    font-family:var(--display);font-size:22px;letter-spacing:.04em;color:#160d2e;background:var(--coin);
+    padding:14px 18px;border-radius:8px;border:3px solid #0b0618;box-shadow:0 6px 0 #a87a00, 0 10px 18px rgba(0,0,0,.4);
+    transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .playbtn:hover{transform:translateY(-2px);box-shadow:0 8px 0 #a87a00, 0 14px 20px rgba(0,0,0,.4)}
+  .playbtn:active{transform:translateY(5px);box-shadow:0 1px 0 #a87a00}
+  .playbtn:focus-visible{outline:4px solid var(--ink);outline-offset:4px}
+  .help{text-align:center;color:var(--dim);font-size:19px;padding:10px 0 0}
+
+  @media (max-width:820px){
+    #menu{padding:14px 14px 12px}
+    .stage{grid-template-columns:1fr;gap:14px}
+    .preview{order:-1}
+    .cabinet{width:min(380px,100%)}
+    .deck{display:none}
+    .bezel{border-radius:0 0 8px 8px}
+    .wheel{height:330px}
+    .playbtn{margin-top:14px;font-size:19px;padding:12px}
+    .help{font-size:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .coin{animation:none}.screen.in{animation:none}.item{transition:none}
+  }
+
+  /* ---------- Reproductor ---------- */
+  body.playing{background:#111}
+  #wrap{display:grid;place-items:center;height:100vh;align-content:center}
+  #game{width:min(960px,100%);height:min(720px,85vh);background:#000}
+  .hint{text-align:center;opacity:.8;font:14px system-ui;margin-top:8px}
+  .hint a{color:var(--coin);text-decoration:none}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <header>
+    <h1>Arcade</h1>
+    <p class="coin">Elige un juego</p>
+  </header>
+
+  <div class="stage">
+    <div class="wheel" id="wheel" tabindex="0" role="listbox" aria-label="Lista de juegos"></div>
+
+    <div class="preview">
+      <div class="cabinet">
+        <div class="marquee" id="marquee"></div>
+        <div class="bezel">
+          <div class="screen" id="screen">
+            <div class="fallback" id="fallback"></div>
+            <img id="shot" alt="" hidden>
+          </div>
+        </div>
+        <div class="deck" aria-hidden="true"><div class="stick"></div><div class="btns"><i></i><i></i><i></i><i></i></div></div>
+      </div>
+      <a class="playbtn" id="playbtn" href="#" target="_blank" rel="noopener">Jugar</a>
+    </div>
+  </div>
+
+  <div class="help">↑ ↓ o rueda del mouse para elegir &nbsp;·&nbsp; Enter para jugar (pestaña nueva)</div>
+</div>
+
+<div id="wrap" hidden>
+  <div id="game"></div>
+  <div class="hint"><a href="./">← Volver al arcade</a> &nbsp;·&nbsp; <span id="status">Cargando…</span></div>
+</div>
+
+<script>
+(function(){
+  // ================= CONFIGURACIÓN =================
+  var R2   = "https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev";
+  var VER  = 2;  // sube el número cuando cambies/reemplaces un zip (rompe la caché)
+  var IMG_DIR = R2 + "/image/arcade/"; // imágenes: <id>.png  (ej: .../image/arcade/mvsc.png)
+
+  // id = nombre del zip en R2 (sin .zip). Para agregar un juego, añade una línea.
+  // Opcional: img:"https://..." para usar otra imagen para ese juego.
+  var GAMES = [
+    { id:"kof94",    title:"The King of Fighters ’94",               year:"SNK",      color:"#d9363e" },
+    { id:"kof95",    title:"The King of Fighters ’95",               year:"SNK",      color:"#e0701f" },
+    { id:"kof96",    title:"The King of Fighters ’96",               year:"SNK",      color:"#c2307a" },
+    { id:"mk",       title:"Mortal Kombat",                          year:"Midway",   color:"#b3261e" },
+    { id:"mk2",      title:"Mortal Kombat II",                       year:"Midway",   color:"#7a1fa2" },
+    { id:"msh",      title:"Marvel Super Heroes",                    year:"Capcom",   color:"#1f6fd1" },
+    { id:"mshvsf",   title:"Marvel Super Heroes vs. Street Fighter", year:"Capcom",   color:"#0f8f8a" },
+    { id:"mvsc",     title:"Marvel vs. Capcom",                      year:"Capcom",   color:"#d1281f" },
+    { id:"pc_pacm",  title:"Pac-Man (PlayChoice-10)",                year:"Nintendo", color:"#d9a400" },
+    { id:"snowbros", title:"Snow Bros.",                             year:"Toaplan",  color:"#2a8fd6" },
+    { id:"snowbro2", title:"Snow Bros. 2",                           year:"Hanafram", color:"#3a6ad8" }
+  ];
+  // =================================================
+
+  var params = new URLSearchParams(location.search);
+  var playId = params.get("play");
+  var game   = GAMES.filter(function(g){ return g.id === playId; })[0];
+
+  if (game) { startGame(game); } else { startMenu(); }
+
+  /* ============ MENÚ RULETA ============ */
+  function startMenu(){
+    var n = GAMES.length;
+    var wheel = document.getElementById("wheel");
+    var marquee = document.getElementById("marquee");
+    var screen = document.getElementById("screen");
+    var shot = document.getElementById("shot");
+    var fallback = document.getElementById("fallback");
+    var playbtn = document.getElementById("playbtn");
+    var STEP = 0.26, VISIBLE = 4;
+    var idx = 0, R = 360, rowSpacing = 90;
+
+    try { var saved = localStorage.getItem("arcade:last"); if (saved){ var k = GAMES.findIndex(function(g){return g.id===saved}); if (k>=0) idx = k; } } catch(e){}
+
+    var els = GAMES.map(function(g, i){
+      var b = document.createElement("div");
+      b.className = "item"; b.setAttribute("role","option"); b.id = "opt-" + g.id;
+      b.style.setProperty("--c", g.color);
+      b.innerHTML = '<span class="maker"></span><span class="name"></span>';
+      b.querySelector(".maker").textContent = g.year;
+      b.querySelector(".name").textContent = g.title;
+      b.addEventListener("click", function(){
+        if (dragged) return;
+        if (i === idx) play(); else goTo(i);
+      });
+      wheel.appendChild(b);
+      return b;
+    });
+
+    function layout(){
+      var H = wheel.clientHeight;
+      R = H * 0.58;
+      rowSpacing = R * STEP;
+      wheel.style.setProperty("--rowh", Math.max(46, rowSpacing - 12) + "px");
+      render(false);
+    }
+
+    function imgFor(g){ return g.img || (IMG_DIR + g.id + ".png"); }
+
+    function render(updatePreview){
+      for (var i = 0; i < n; i++){
+        var d = ((i - idx) % n + n) % n;
+        if (d > n / 2) d -= n;
+        var ad = Math.abs(d), el = els[i];
+        if (ad > VISIBLE){
+          el.style.opacity = 0; el.style.pointerEvents = "none";
+          el.style.transform = "translate(0," + (d > 0 ? 1 : -1) * R + "px) scale(.6)";
+          el.setAttribute("aria-selected","false"); el.classList.remove("sel");
+          continue;
+        }
+        var a = d * STEP;
+        var y = R * Math.sin(a);
+        var x = -R * (1 - Math.cos(a));
+        var s = d === 0 ? 1.07 : 1 - 0.07 * ad;
+        el.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+        el.style.opacity = Math.max(0, 1 - 0.2 * ad);
+        el.style.pointerEvents = "auto";
+        el.style.zIndex = 10 - ad;
+        el.classList.toggle("sel", d === 0);
+        el.setAttribute("aria-selected", d === 0 ? "true" : "false");
+      }
+      if (updatePreview) showPreview();
+    }
+
+    function showPreview(){
+      var g = GAMES[idx];
+      marquee.textContent = g.title;
+      marquee.style.setProperty("--c", g.color);
+      fallback.style.setProperty("--c", g.color);
+      fallback.textContent = g.title;
+      fallback.hidden = false; shot.hidden = true;
+      var cur = g.id;
+      shot.onload  = function(){ if (GAMES[idx].id === cur){ shot.hidden = false; fallback.hidden = true; } };
+      shot.onerror = function(){ if (GAMES[idx].id === cur){ shot.hidden = true; fallback.hidden = false; } };
+      shot.alt = g.title;
+      shot.src = imgFor(g);
+      playbtn.href = "?play=" + encodeURIComponent(g.id);
+      playbtn.setAttribute("aria-label", "Jugar " + g.title + " (pestaña nueva)");
+      wheel.setAttribute("aria-activedescendant", "opt-" + g.id);
+      screen.classList.remove("in"); void screen.offsetWidth; screen.classList.add("in");
+      // precarga vecinos
+      [-1, 1].forEach(function(o){ var k = (idx + o + n) % n; new Image().src = imgFor(GAMES[k]); });
+      try { localStorage.setItem("arcade:last", g.id); } catch(e){}
+    }
+
+    function move(delta){ idx = ((idx + delta) % n + n) % n; render(true); }
+    function goTo(i){ idx = i; render(true); }
+    function play(){ window.open("?play=" + encodeURIComponent(GAMES[idx].id), "_blank", "noopener"); }
+
+    // Teclado
+    document.addEventListener("keydown", function(e){
+      var k = e.key;
+      if (k === "ArrowDown" || k === "ArrowRight" || k === "s"){ move(1); e.preventDefault(); }
+      else if (k === "ArrowUp" || k === "ArrowLeft" || k === "w"){ move(-1); e.preventDefault(); }
+      else if (k === "Home"){ goTo(0); e.preventDefault(); }
+      else if (k === "End"){ goTo(n - 1); e.preventDefault(); }
+      else if ((k === "Enter" || k === " ") && document.activeElement !== playbtn){ play(); e.preventDefault(); }
+    });
+
+    // Rueda del mouse
+    var acc = 0, last = 0;
+    wheel.addEventListener("wheel", function(e){
+      e.preventDefault();
+      acc += e.deltaY;
+      var now = Date.now();
+      if (Math.abs(acc) >= 40 && now - last > 80){ move(acc > 0 ? 1 : -1); acc = 0; last = now; }
+    }, { passive:false });
+
+    // Arrastrar / swipe
+    var dragged = false, startY = 0, carried = 0, down = false;
+    wheel.addEventListener("pointerdown", function(e){ down = true; dragged = false; startY = e.clientY; carried = 0; });
+    window.addEventListener("pointermove", function(e){
+      if (!down) return;
+      var dy = e.clientY - startY;
+      if (Math.abs(dy) > 8) dragged = true;
+      var steps = Math.trunc(dy / rowSpacing) - carried;
+      if (steps !== 0){ move(-steps); carried += steps; }
+    });
+    window.addEventListener("pointerup", function(){ down = false; setTimeout(function(){ dragged = false; }, 0); });
+    window.addEventListener("pointercancel", function(){ down = false; });
+
+    window.addEventListener("resize", layout);
+    layout();
+    showPreview();
+    wheel.focus({ preventScroll:true });
+  }
+
+  /* ============ REPRODUCTOR ============ */
+  function startGame(g){
+    document.title = g.title;
+    document.body.classList.add("playing");
+    document.getElementById("menu").hidden = true;
+    document.getElementById("wrap").hidden = false;
+
+    window.EJS_player      = "#game";
+    window.EJS_core        = "arcade";
+    window.EJS_gameUrl     = R2 + "/mame/" + g.id + ".zip?v=" + VER;
+    window.EJS_pathtodata  = R2 + "/data/";
+    window.EJS_gameName    = g.title;
+    window.EJS_backgroundImage = R2 + "/image/mame/1.png";
+
+    window.EJS_VirtualGamepadSettings = [
+      { type:"button", text:"L", id:"l", location:"top", left:15, fontSize:20, block:true, input_value:10 },
+      { type:"button", text:"R", id:"r", location:"top", right:15, fontSize:20, block:true, input_value:11 },
+      { type:"zone", location:"left", left:"50%", top:"50%", joystickInput:true, color:"red", inputValues:[16,17,18,19] },
+      { type:"button", text:"Y", id:"y", location:"right", left:40, top:5,  fontSize:22, input_value:9 },
+      { type:"button", text:"X", id:"x", location:"right", left:5,  top:40, fontSize:22, input_value:1 },
+      { type:"button", text:"B", id:"b", location:"right", left:75, top:40, fontSize:22, input_value:8 },
+      { type:"button", text:"A", id:"a", location:"right", left:40, top:75, fontSize:22, input_value:0 },
+      { type:"button", text:"Select", id:"select", location:"center", left:15,  fontSize:16, block:true, input_value:2 },
+      { type:"button", text:"Start",  id:"start",  location:"center", right:15, fontSize:16, block:true, input_value:3 }
+    ];
+
+    var s = document.createElement("script");
+    s.src = R2 + "/data/loader.js";
+    s.onload  = function(){ document.getElementById("status").textContent = g.title; };
+    s.onerror = function(){ document.getElementById("status").textContent = "No se pudo cargar el emulador"; };
+    document.body.appendChild(s);
+  }
+})();
+</script>
+</body>
+</html>
