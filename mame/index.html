@@ -187,6 +187,7 @@
   var SFX_VOLUME = 0.6;   // 0 a 1
   var BGM = "retro2.mp3"; // música de fondo del menú (junto a index.html). Pon "" para desactivar
   var BGM_VOLUME = 0.2;   // muy suave: 0 a 1
+  var BG_DIR = R2 + "/image/mame/"; // imagen de fondo al abrir el juego: <id>.png en el bucket R2
   var IMG_DIR = "image/"; // carpeta junto a index.html. Imágenes: <id>.png  (ej: image/mvsc.png)
 
   // id = nombre del zip en R2 (sin .zip). Para agregar un juego, añade una línea.
@@ -200,7 +201,7 @@
     { id:"msh",      title:"Marvel Super Heroes",                    year:"Capcom",   color:"#1f6fd1" },
     { id:"mshvsf",   title:"Marvel Super Heroes vs. Street Fighter", year:"Capcom",   color:"#0f8f8a" },
     { id:"mvsc",     title:"Marvel vs. Capcom",                      year:"Capcom",   color:"#d1281f" },
-    { id:"pacmania", title:"Pacmania ",                              year:"Nintendo", color:"#d9a400" },
+    { id:"pacmania", title:"Pacmania",                               year:"Nintendo", color:"#d9a400", bg:"pacmania" },
     { id:"snowbros", title:"Snow Bros.",                             year:"Toaplan",  color:"#2a8fd6" },
     { id:"snowbro2", title:"Snow Bros. 2",                           year:"Hanafram", color:"#3a6ad8" }
   ];
@@ -406,7 +407,7 @@
     window.EJS_gameUrl     = R2 + "/mame/" + g.id + ".zip?v=" + VER;
     window.EJS_pathtodata  = R2 + "/data/";
     window.EJS_gameName    = g.title;
-    window.EJS_backgroundImage = R2 + "/image/mame/1.png";
+    window.EJS_backgroundImage = BG_DIR + (g.bg || g.id) + ".png";
 
     window.EJS_VirtualGamepadSettings = [
       { type:"button", text:"L", id:"l", location:"top", left:15, fontSize:20, block:true, input_value:10 },
