@@ -2,31 +2,40 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Danganronpa</title>
 <script src="./coi-serviceworker.js"></script>
 <style>
-html,body{margin:0;height:100%;background:#111;color:#eee}
-#wrap{display:grid;place-items:center;height:100%}
-#game{width:min(960px,100%);height:min(720px,85vh);background:#000}
-.hint{text-align:center;opacity:.7;font:14px system-ui;margin-top:8px}
+html,body{margin:0;padding:0;height:100%;width:100%;background:#000;color:#eee;overflow:hidden}
+#wrap{display:flex;flex-direction:column;justify-content:center;align-items:center;height:100dvh;width:100vw}
+#game{width:100%;height:100%;max-width:960px;max-height:720px;background:#000}
+@media (max-width: 768px) {
+  #game{max-width:100vw;max-height:100dvh}
+}
 </style>
 </head>
 <body>
 <div id="wrap">
   <div id="game"></div>
-  <div class="hint">Cargando…</div>
 </div>
 
   <script>
       window.EJS_player          = "#game";
       window.EJS_core            = "psp";
       window.EJS_threads         = true;
-      window.EJS_language        = "en-US";
+      window.EJS_language        = "es-ES";
       window.EJS_gameUrl         = "https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev/psp/Danganronpa.cso?v=1";
       window.EJS_pathtodata      = "https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev/data/";
       window.EJS_gameName        = "Danganronpa";
       window.EJS_backgroundImage = "https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev/image/psp/danganronpa.png";
+      window.EJS_startOnLoaded   = false;
+      window.EJS_defaultOptions  = {
+          "ppsspp_internal_resolution": "480x272",
+          "ppsspp_auto_frameskip": "enabled",
+          "ppsspp_frameskip": "1",
+          "ppsspp_texture_filtering": "nearest",
+          "ppsspp_fast_memory": "enabled"
+      };
   </script>
   
  <script src="https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev/data/loader.js"></script>
