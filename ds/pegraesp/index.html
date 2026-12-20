@@ -1,32 +1,83 @@
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>negra</title>
-<style>
-html,body{margin:0;height:100%;background:#111;color:#eee}
-#wrap{display:grid;place-items:center;height:100%}
-#game{width:min(960px,100%);height:min(720px,85vh);background:#000}
-.hint{text-align:center;opacity:.7;font:14px system-ui;margin-top:8px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pokémon Negra</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #000;
+      color: #eee;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    #wrap {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding-bottom: 45px;
+    }
+    #game {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      background: #000;
+      position: relative;
+    }
+    #game canvas {
+      max-width: 100% !important;
+      max-height: 100% !important;
+      object-fit: contain !important;
+    }
+    .btn-fullscreen {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      background: #2196F3;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-family: system-ui, sans-serif;
+      font-weight: bold;
+      z-index: 10;
+    }
+    .ejs_menu_bar {
+      bottom: 10px !important;
+      max-height: 85dvh !important;
+      overflow-y: auto !important;
+    }
+  </style>
 </head>
 <body>
-<div id="wrap">
-  <div id="game"></div>
-  <div class="hint">Cargando…</div>
-</div>
+  <div id="wrap">
+    <div id="game"></div>
+    <button class="btn-fullscreen" onclick="activarPantallaCompleta()">Pantalla Completa</button>
+  </div>
 
-<script>
-  window.EJS_player      = "#game";
-  window.EJS_core        = "nds";
-  window.EJS_gameUrl     = "https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev/PENESP.nds";
-  window.EJS_pathtodata  = "https://www.emulatorjs.com/";
-  window.EJS_gameName    = "Platino";
-</script>
-<script src="https://www.emulatorjs.com/loader.js"></script>
+  <script>
+    function activarPantallaCompleta() {
+      const elem = document.getElementById("game");
+      if (elem.requestFullscreen) {
+        elem.requestFullscreen();
+      } else if (elem.webkitRequestFullscreen) {
+        elem.webkitRequestFullscreen();
+      }
+    }
 
-
-
+    window.EJS_player          = "#game";
+    window.EJS_core            = "nds";
+    window.EJS_gameUrl         = "https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev/PENESP.nds";
+    window.EJS_pathtodata      = "https://www.emulatorjs.com/";
+    window.EJS_gameName        = "Pokemon Negra";
+    window.EJS_backgroundImage = "https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev/image/nds/negro.png";
+  </script>
+  <script src="https://www.emulatorjs.com/loader.js"></script>
 </body>
 </html>
